@@ -1,0 +1,9 @@
+.aws-sam/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+samconfig.toml
+frontend.zip
+.DS_Store
+backend/static/
