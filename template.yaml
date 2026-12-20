@@ -1,0 +1,152 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Sardi Saathi - a quiet cold-wave companion for elderly people living alone.
+  Strands Agents on Amazon Bedrock, Lambda, API Gateway, DynamoDB,
+  EventBridge Scheduler, SNS and Polly.
+
+Parameters:
+  FamilyEmail:
+    Type: String
+    Description: Email that receives family alerts (confirm the SNS email after deploy)
+  ModelId:
+    Type: String
+    Default: apac.amazon.nova-lite-v1:0
+    Description: Bedrock model or inference profile ID used by the Strands agent
+  BedrockRegion:
+    Type: String
+    Default: ""
+    Description: Region for Bedrock calls (blank = same Region as the stack)
+  DemoMode:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Enables /demo routes (simulated clock) for the demo video
+
+Conditions:
+  HasBedrockRegion: !Not [!Equals [!Ref BedrockRegion, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    CodeUri: backend/
+    MemorySize: 512
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref Table
+        ALERT_TOPIC_ARN: !Ref FamilyAlertsTopic
+        MODEL_ID: !Ref ModelId
+        BEDROCK_REGION: !If [HasBedrockRegion, !Ref BedrockRegion, !Ref "AWS::Region"]
+        DEMO_MODE: !Ref DemoMode
+
+Resources:
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+
+  FamilyAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Sardi Saathi
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref FamilyEmail
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ["*"]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
+
+  # Shared permissions for all three functions.
+  AppPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:DeleteItem
+              - dynamodb:Query
+              - dynamodb:Scan
+              - dynamodb:BatchWriteItem
+            Resource: !GetAtt Table.Arn
+          - Effect: Allow
+            Action: sns:Publish
+            Resource: !Ref FamilyAlertsTopic
+          - Effect: Allow
+            Action:
+              - bedrock:InvokeModel
+              - bedrock:InvokeModelWithResponseStream
+            Resource: "*"
+          - Effect: Allow
+            Action: polly:SynthesizeSpeech
+            Resource: "*"
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.api.handler
+      Timeout: 29
+      Policies: [!Ref AppPolicy]
+      Events:
+        WebApp:       { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET,  Path: / } }
+        WebAppFile:   { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET,  Path: "/{file}" } }
+        ListElders:   { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET,  Path: /elders } }
+        UpsertElder:  { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /elders } }
+        GetElder:     { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET,  Path: "/elders/{id}" } }
+        Timeline:     { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET,  Path: "/elders/{id}/timeline" } }
+        CheckIn:      { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/elders/{id}/checkin" } }
+        Speak:        { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /speak } }
+        DemoReset:    { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /demo/reset } }
+        DemoBrief:    { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /demo/brief } }
+        DemoWatch:    { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /demo/watch } }
+
+  EveningBriefFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.evening.handler
+      Timeout: 300
+      Policies: [!Ref AppPolicy]
+      Events:
+        Every6pmIST:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(0 18 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+
+  WatchdogFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: handlers.watchdog.handler
+      Timeout: 60
+      Policies: [!Ref AppPolicy]
+      Events:
+        Every15Minutes:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: cron(0/15 * * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+
+Outputs:
+  WebAppUrl:
+    Description: The web app served straight from API Gateway (works without Amplify)
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/"
+  ApiUrl:
+    Description: Paste this into frontend/config.js as API_BASE
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  AlertsTopic:
+    Value: !Ref FamilyAlertsTopic

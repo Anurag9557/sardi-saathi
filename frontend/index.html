@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sardi Saathi, सर्दी साथी</title>
+  <meta name="description" content="A quiet winter companion for elderly people who live alone." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700;800&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+  <script src="config.js?v=3"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-hi" lang="hi">सर्दी साथी</span>
+      <span class="brand-en" lang="en">Sardi Saathi</span>
+    </div>
+    <p class="tagline" lang="en">Quiet on mild nights. There when the cold turns dangerous.</p>
+  </header>
+
+  <section class="demo" id="demo" lang="en" aria-label="Demo controls">
+    <div class="demo-clock">
+      <span class="demo-title">Demo clock</span>
+      <strong id="clock">Real time</strong>
+    </div>
+    <div class="demo-group">
+      <label for="temp">Tonight's low</label>
+      <select id="temp">
+        <option value="">Real forecast</option>
+        <option value="1">1°C</option>
+        <option value="3" selected>3°C</option>
+        <option value="7">7°C</option>
+        <option value="13">13°C</option>
+      </select>
+      <button class="btn-quiet" id="run-brief" data-time="18:00">Send the 6 PM brief</button>
+    </div>
+    <div class="demo-group" role="group" aria-label="Jump to a time">
+      <span class="demo-label">Jump to</span>
+      <button class="btn-quiet" data-jump="21:30">9:30 PM</button>
+      <button class="btn-quiet" data-jump="08:30" data-next="1">8:30 AM</button>
+      <button class="btn-quiet" data-jump="09:15" data-next="1">9:15 AM</button>
+      <button class="btn-quiet" data-jump="11:30" data-next="1">11:30 AM</button>
+    </div>
+    <button class="btn-link" id="reset">Start over</button>
+  </section>
+
+  <main class="stage">
+    <!-- Amma's screen -->
+    <section class="phone" aria-label="Amma's screen" lang="hi">
+      <div class="phone-inner">
+        <div class="buti" aria-hidden="true"></div>
+        <p class="greet" id="greet">नमस्ते</p>
+
+        <div class="nudge" id="nudge" hidden role="alert">
+          <strong>क्या आप ठीक हैं?</strong>
+          <span>नीचे पीला बटन दबाइए</span>
+        </div>
+
+        <article class="tonight" id="tonight">
+          <p class="tonight-when" id="tonight-when">आज रात</p>
+          <div class="tonight-temp">
+            <span class="deg" id="deg">—</span>
+            <span class="level" id="level"></span>
+          </div>
+          <p class="letter" id="letter">आज शाम 6 बजे हम आपको रात के मौसम का हाल बताएँगे।</p>
+          <button class="listen" id="listen" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg>
+            सुनिए
+          </button>
+        </article>
+
+        <article class="bedtime" id="bedtime" hidden>
+          <p class="bedtime-title">सोने से पहले</p>
+          <p class="letter small" id="bedtime-text"></p>
+        </article>
+
+        <button class="fine" id="fine">
+          <span class="fine-hi">मैं ठीक हूँ</span>
+          <span class="fine-en" lang="en">I'm fine</span>
+        </button>
+        <p class="thanks" id="thanks" hidden>धन्यवाद! घरवालों को बता दिया है।</p>
+      </div>
+    </section>
+
+    <!-- Family view -->
+    <section class="family" aria-label="Family view" lang="en">
+      <div class="status" id="status" data-state="QUIET">
+        <span class="status-dot" aria-hidden="true"></span>
+        <div>
+          <p class="status-who" id="who">Amma in Varanasi</p>
+          <h1 class="status-line" id="status-line">Loading…</h1>
+        </div>
+      </div>
+
+      <figure class="night" aria-label="Tonight, from 6 PM to 1 PM">
+        <div class="night-band" id="band">
+          <div class="night-now" id="now-line" hidden></div>
+        </div>
+        <div class="night-axis" aria-hidden="true">
+          <span>6 PM</span><span>9 PM</span><span>Midnight</span><span>3 AM</span><span>6 AM</span><span>9 AM</span><span>Noon</span>
+        </div>
+        <figcaption id="band-caption">Planned steps appear here once tonight's brief goes out.</figcaption>
+      </figure>
+
+      <div class="cols">
+        <section class="panel" aria-labelledby="t-tonight">
+          <h2 id="t-tonight">Tonight</h2>
+          <dl class="facts" id="facts"><div><dt>Low</dt><dd>—</dd></div></dl>
+          <ul class="reasons" id="reasons"></ul>
+          <h3>What we told her</h3>
+          <p class="told-hi" lang="hi" id="told-hi">—</p>
+          <p class="told-en" id="told-en"></p>
+          <p class="told-note" id="told-note" hidden></p>
+          <p class="byline" id="byline"></p>
+        </section>
+
+        <section class="panel" aria-labelledby="t-log">
+          <h2 id="t-log">What happened</h2>
+          <ol class="log" id="log"><li class="log-empty">Nothing yet tonight.</li></ol>
+        </section>
+      </div>
+
+      <details class="panel settings">
+        <summary>Who you look after</summary>
+        <form id="profile" class="form">
+          <label>Name in Hindi <input name="name" required value="कमला" /></label>
+          <label>Name in English <input name="name_en" required value="Kamla" /></label>
+          <label>Relation <input name="relation" value="Amma" /></label>
+          <label>City
+            <select name="city" id="city"></select>
+          </label>
+          <label>How the room is heated
+            <select name="heating">
+              <option value="angithi">Angithi (coal brazier)</option>
+              <option value="wood">Wood fire</option>
+              <option value="gas">Gas heater</option>
+              <option value="electric">Electric heater</option>
+              <option value="none">No heating</option>
+            </select>
+          </label>
+          <label>Usually awake by <input type="time" name="wake_by" value="08:30" /></label>
+          <button class="btn-solid" type="submit">Save</button>
+          <p class="form-note" id="profile-note" role="status"></p>
+        </form>
+        <table class="policy">
+          <caption>When we step in if there's no morning check-in</caption>
+          <thead><tr><th>Night</th><th>Remind her</th><th>Email you</th></tr></thead>
+          <tbody>
+            <tr><td>Severe cold wave (≤2°C)</td><td>at wake-up</td><td>30 min later</td></tr>
+            <tr><td>Cold wave (≤4°C)</td><td>at wake-up</td><td>45 min later</td></tr>
+            <tr><td>Cold night (≤10°C)</td><td>+30 min</td><td>+90 min</td></tr>
+            <tr><td>Mild night</td><td>+1 hour</td><td>+3 hours</td></tr>
+          </tbody>
+        </table>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot" lang="en">
+    Thresholds follow IMD cold-wave criteria for the plains. Built on AWS with Strands Agents, Bedrock, Lambda, API Gateway, DynamoDB, EventBridge, SNS, Polly and Amplify.
+  </footer>
+
+  <script src="app.js?v=3"></script>
+</body>
+</html>
