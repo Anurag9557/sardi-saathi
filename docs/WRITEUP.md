@@ -56,8 +56,7 @@ night from 6 PM to noon: what has happened and what will happen if she doesn't c
 A dashed demo bar with a simulated clock lets the whole night play out in two minutes.
 
 ## What I learned
-<!-- Write 3–4 honest lines after deploying: e.g. keeping the AI out of the safety decision, IST scheduling
-with EventBridge Scheduler, Bedrock model IDs per Region, CORS on HTTP API. -->
+Keeping the AI out of the safety decision made everything simpler: fixed IMD rules decide how dangerous the night is, and the Strands agent only turns that decision into a warm Hindi message, so a model failure can never silence a warning. Strands kept the agent small, just a system prompt and four Python tools. Bedrock model IDs depend on the Region: in Mumbai I needed the inference profile apac.amazon.nova-lite-v1:0, in the US us.amazon.nova-lite-v1:0. EventBridge Scheduler's time-zone setting runs the 6 PM brief and the 15-minute watchdog on India time with no UTC conversion. And the lesson of submission day: a brand-new AWS account can stay in verification for hours, so I ran the real agent in a Builder Center sandbox and kept the SAM stack ready to deploy with one command.
 
 ## What's next
 Login with Amazon Cognito; WhatsApp or SMS alerts and a missed-call check-in for feature phones; a neighbour as a
